@@ -1,0 +1,79 @@
+智赛通创新竞赛协作平台 — 技术实施方案（最终交付版）
+
+说明：本文件为可直接交付给开发团队的完整实施方案，包含架构、认证与权限、AI 能力集成、文件上传策略、数据库 DDL、API 规范示例、部署/CI/CD 与 14 周 Sprint backlog（CSV）。
+
+（本文档基于项目确认的假设：学校提供 CAS、默认无 GPU、推荐 Milvus 作为向量库，可替换为 Elastic；部署以容器化为主，生产环境建议 Kubernetes。）
+
+1. 项目总览与成功指标
+- 项目名称：智赛通创新竞赛协作平台
+- 核心目标：统一竞赛信息、智能组队、项目协作与材料管理、导师赋能与知识沉淀。
+- 用户角色：学生、导师、组织者、管理员。
+- 成功指标：功能通过率 ≥98%；关键操作 P95 <2s；AI 推荐（同步）<3s；支持 1000 并发、峰值 200 TPS；可用率 ≥99.5%；审计日志保留 180 天。
+
+2. 架构概览
+- 前端：Vue3 + TypeScript + Element Plus（静态资源由 Nginx 托管，可接 CDN）。
+- 后端：Spring Boot 3.x（模块化单体或微服务），服务建议拆分：auth, user, competition, team, project, asset, ai-matching, notification, gateway。
+- 数据层：MySQL（关系数据）、Redis（缓存/锁/限流）、MinIO（对象存储）、Milvus（向量检索）或 Elastic（替代）、RabbitMQ/Kafka（消息队列）。
+- AI 服务：Python（FastAPI）容器化部署，支持 gRPC/REST，两种调用方式（同步 / 异步）。
+- 监控/日志：Prometheus + Grafana + Loki/ELK，Tracing 可选 Jaeger。
+- 部署：Docker Compose 示例用于演示，生产建议 K8s + Helm + CI/CD。
+
+3. 认证与权限
+- CAS SSO 集成流程（回调 -> 验证 ticket -> 同步用户 -> 签发 JWT）。
+- JWT 策略：Access Token（30 分钟）、Refresh Token（7 天，HttpOnly Secure Cookie）；刷新绑定 device/IP，黑名单机制。
+- RBAC：roles, permissions, user_roles, role_permissions，支持 scope（GLOBAL/ACADEMY/COMPETITION）。
+- 数据隔离：应用层注入 academy_id 过滤器（MyBatis Interceptor / Hibernate Filter），方法级注解 @RequiresPermission。
+- 审计：audit_logs（保留 180 天），记录操作前后状态、IP、UA。
+
+4. 智能赛事管理
+- 多源采集：定时抓取 + API 拉取 + 人工录入 -> MQ -> ETL Worker 清洗 -> 入库并索引。
+- 数据清洗：去重（url/title/hash）、字段标准化、标签化（jieba + 自定义词表）。
+- 赛事状态机：DRAFT -> PUBLISHED -> REGISTRATION_OPEN -> REGISTRATION_CLOSED -> IN_PROGRESS -> REVIEW -> FINISHED -> ARCHIVED。
+- 日历/iCal：支持 .ics 导出与个人订阅 token 验证。
+
+5. AI 智能组队
+- 用户画像：基础信息 + 技能标签 + 项目经历 + 行为特征 + 可用时间窗口 + 评分。
+- 特征工程：skills embedding / one-hot、major embedding、数值归一化，合并成向量并存向量库（Milvus）。
+- 匹配算法：加权余弦相似度（可扩展到向量搜索 + 后处理）；同步 API与异步任务两种模式。
+- 推荐理由：按得分贡献拆解并模板化输出，LLM 可用于自然语言生成（注意脱敏）。
+- 邀请去重：invitations 表唯一索引 + 幂等 key；并发保护用乐观锁或 Redis 分布式锁。
+
+6. 项目协作与材料管理
+- 看板：任务事件流（task_events）记录，实时通知使用 WebSocket 或 MQ+Push。
+- 大文件上传：前端分片并直传 MinIO（presigned URL）或后端代理；流程：precheck -> initiate -> upload parts -> complete -> verify checksum -> write material_versions。
+- 断点续传：ListParts 支持；秒传：预检 checksum。
+- 版本控制：material_versions 表，支持回滚与历史预览。
+- AI 预审：异步任务（格式、查重、敏感词），结果写 review_records。
+
+7. 导师赋能与知识库
+- 双向匹配：学生申请或导师接单，7天超时自动处理；支持推荐与人工筛选。
+- 知识库：文档 MinIO 存储，全文 Elastic 索引，向量 Milvus 支持语义检索；RAG 流程集成问答机器人。
+
+8. 非功能性需求
+- 性能：Redis 热点缓存、DB 索引、读写分离、HikariCP 连接池调优、异步化长耗时。
+- 安全：HTTPS、字段级加密、文件白名单、SQL 注入与 XSS 防护、登录限速。
+- 可靠性：多实例 + LB、MySQL 主从备份、MinIO 异地复制、每日全量 + 6h 增量备份，演练恢复。
+- 监控：Prometheus 指标（app_http_requests_total, app_http_request_duration_seconds_bucket, ai_match_tasks_pending 等），Grafana 面板与告警规则。
+
+9. 数据库核心 DDL
+（详见 docs/ddl.sql）
+
+10. API 规范
+- RESTful 风格，统一响应体 {code,message,data}，分页支持 page/size 或 cursor，认证使用 Authorization: Bearer。重点接口例子参见 docs/api_spec.md。
+
+11. 部署与 CI/CD
+- Dockerfile 要点：Spring Boot 多阶段构建、Health endpoint、Python 镜像支持 GPU（如有）。
+- Compose：演示 nginx/app/mysql/redis/minio/ai/mq/monitoring 服务。生产建议 K8s。
+- CI/CD：GitHub Actions 或 GitLab CI，分支策略 feature->develop->release->main，环境分离与灰度发布。
+
+12. 14 周开发计划与交付
+（详见 sprint_backlog/jira_ready.csv）
+
+13. 风险与应对
+- 推荐准确率低：A/B 测试与反馈回路；并发上传瓶颈：前端直传 + 限流；CAS 不可用：备用 OAuth2。
+
+14. 验收清单
+- 功能、性能、安全、运维四套验收项（详见文档末尾与测试用例）。
+
+---
+（如需将本文拆成单独文件、或调整 Milvus/Elastic、或启用 GPU 支持，请回复具体偏好，我会在 repo 中生成相应配置。）

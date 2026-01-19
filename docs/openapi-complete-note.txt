@@ -1,0 +1,1 @@
+说明：openapi.yaml 为精简关键接口版本，如需完整 OpenAPI（包含 request/response schema、所有查询参数、示例、security requirements、tags、servers 等），我可以生成完整版本（较大），并放置为 docs/openapi-full.yaml。请确认是否需要完全展开所有接口与模型。

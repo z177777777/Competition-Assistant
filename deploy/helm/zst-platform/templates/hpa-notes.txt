@@ -1,0 +1,4 @@
+HPA 注意事项：
+- 该 HPA 使用 CPU 利用率自动伸缩（apis autoscaling/v2），集群需启用 metrics-server。
+- values.yaml 中可配置 minReplicas/maxReplicas/targetCPUUtilizationPercentage。
+- 在资源不足的环境下请适当调低 maxReplicas 或调整资源请求/limits。

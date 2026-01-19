@@ -1,0 +1,44 @@
+replicaCount: 2
+image:
+  repository: registry.example.com/zst/app
+  tag: latest
+  pullPolicy: IfNotPresent
+service:
+  type: ClusterIP
+  port: 8080
+ai:
+  image:
+    repository: registry.example.com/zst/ai
+    tag: latest
+    pullPolicy: IfNotPresent
+ingress:
+  enabled: true
+  annotations: {}
+  hosts:
+    - host: api.zst.example.com
+      paths:
+        - /
+  tls:
+    - secretName: zst-platform-tls
+      hosts:
+        - api.zst.example.com
+resources:
+  requests:
+    cpu: "250m"
+    memory: "512Mi"
+  limits:
+    cpu: "1000m"
+    memory: "1Gi"
+hpa:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 60
+secrets:
+  enabled: true
+  minio:
+    rootUser: "MINIO_ROOT_USER"
+    rootPassword: "MINIO_ROOT_PASSWORD"
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -1,0 +1,23 @@
+syntax = "proto3";
+package ai;
+
+service Matcher {
+  rpc Match(MatchRequest) returns (MatchResponse);
+}
+
+message MatchRequest {
+  int64 project_id = 1;
+  repeated int64 exclude_user_ids = 2;
+  int32 top_k = 3;
+}
+
+message MatchItem {
+  int64 user_id = 1;
+  double score = 2;
+  string reason = 3;
+}
+
+message MatchResponse {
+  repeated MatchItem items = 1;
+  string trace_id = 2;
+}

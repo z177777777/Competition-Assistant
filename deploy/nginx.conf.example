@@ -1,0 +1,34 @@
+worker_processes auto;
+events { worker_connections 1024; }
+http {
+  include mime.types;
+  default_type application/octet-stream;
+
+  upstream app_upstream {
+    server app:8080;
+    # 若有多个 app 实例，继续添加
+  }
+
+  limit_req_zone $binary_remote_addr zone=one:10m rate=50r/s;
+
+  server {
+    listen 443 ssl;
+    server_name api.zst.example.com;
+    ssl_certificate /etc/nginx/certs/fullchain.pem;
+    ssl_certificate_key /etc/nginx/certs/privkey.pem;
+
+    location /api/ {
+      proxy_pass http://app_upstream;
+      proxy_set_header Host $host;
+      proxy_set_header X-Real-IP $remote_addr;
+      limit_req zone=one burst=20 nodelay;
+      proxy_connect_timeout 5s;
+      proxy_read_timeout 60s;
+    }
+
+    location /static/ {
+      root /var/www/frontend;
+      expires 30d;
+    }
+  }
+}
