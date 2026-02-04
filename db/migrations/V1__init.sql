@@ -1,4 +1,0 @@
--- V1__init.sql 已被拆分为多个迁移文件：
--- V1__users_roles.sql, V2__competitions_teams.sql, V3__projects_assets.sql, V4__reviews_invitations.sql, V5__audit_match_logs.sql
--- 该文件保留为占位（可为空）。
--- 若需要保留原始 monolithic DDL，可将其放回此文件。

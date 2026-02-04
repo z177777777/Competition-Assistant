@@ -1,0 +1,2 @@
+-- V21: Skipped seeding teams as requested.
+-- This file is kept to maintain migration version continuity.

@@ -1,0 +1,5 @@
+ALTER TABLE user_profile
+ADD COLUMN real_name VARCHAR(128) AFTER display_name,
+ADD COLUMN school VARCHAR(128) AFTER year,
+ADD COLUMN bio TEXT AFTER skills,
+ADD COLUMN avatar VARCHAR(512) AFTER bio;

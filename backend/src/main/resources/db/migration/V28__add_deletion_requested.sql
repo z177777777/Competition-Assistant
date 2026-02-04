@@ -1,0 +1,1 @@
+ALTER TABLE teams ADD COLUMN deletion_requested BOOLEAN DEFAULT FALSE;

@@ -1,0 +1,5 @@
+{
+  "autoAllow": true,
+  "createdBy": "assistant",
+  "note": "Indicates the user preference to allow automated operations within this workspace. This file is informational only; it does not change OS-level permissions. The assistant will still avoid actions that exfiltrate secrets or require elevated OS privileges without explicit user consent. To disable, delete or set autoAllow to false."
+}

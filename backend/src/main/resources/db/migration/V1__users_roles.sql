@@ -53,6 +53,6 @@ CREATE TABLE IF NOT EXISTS user_roles (
   user_id BIGINT,
   role_id BIGINT,
   scope_type VARCHAR(32) DEFAULT 'GLOBAL',
-  scope_id BIGINT NULL,
+  scope_id BIGINT NOT NULL DEFAULT 0,
   PRIMARY KEY (user_id, role_id, scope_type, scope_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
